@@ -1,0 +1,15 @@
+# 片子工程的中间文件和环境（自检、样片、新工程都一样）
+work/
+.venv/
+__pycache__/
+*.pyc
+
+# 字体不分发（见 engine/over.py 的字体候选表）
+fonts/
+
+# 搬运过程文件
+.port-report.md
+.verification/
+
+# macOS
+.DS_Store

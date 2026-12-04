@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+INK_PROJECT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+INK_SKILL=${INKLINE_HOME:-$(CDPATH= cd -- "$INK_PROJECT/.." && pwd)}
+if [ -x "$INK_PROJECT/.venv/bin/python" ]; then
+    INK_PYTHON="$INK_PROJECT/.venv/bin/python"
+elif [ -x "$INK_PROJECT/.venv/Scripts/python.exe" ]; then
+    INK_PYTHON="$INK_PROJECT/.venv/Scripts/python.exe"
+else
+    echo "找不到工程的 Python 环境；请先运行技能的 tools/setup.sh。" >&2
+    exit 1
+fi
+cd "$INK_PROJECT"
+export INKLINE_PROJECT="$INK_PROJECT"
+exec "$INK_PYTHON" "$INK_SKILL/engine/run.py" "$@"
