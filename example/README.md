@@ -56,9 +56,11 @@ $PY assemble.py                                               # → work/film_ha
 $PY check.py                                                  # → work/check/report.txt、sheet_*.jpg、blind_*.jpg
 
 # 5. 1080p 成片，机检
-$PY assemble.py --full --docs ../docs                         # → work/film_full.mp4，另写 ../docs/example.*（mp4 重编到 8 MB 以内）
-$PY check.py full
+$PY assemble.py --full                                        # → work/film_full.mp4
+$PY check.py full                                             # → work/check/full/（和半尺寸那遍分开放）
 ```
+
+技能仓库里的 `../docs/example.*` 是第 5 步加了 `--docs ../docs` 出的（mp4 另外重编到 8 MB 以内）。复制出去的新工程不要照抄这个参数，它会写到工程目录外面；要另存小 mp4、gif 和拼图，就写 `--docs <你自己的目录>`。
 
 用时参考（16G 内存的笔记本，`--workers 2`；有区间的，大的那头是从空的 `work/` 开始）：出一帧约 7 秒，12 帧总览约 12 秒，声音约 2 秒，
 半尺寸全片约 2.2 到 2.6 分钟，1080p 全片（连 docs 的小 mp4、gif 和拼图）约 8 到 11 分钟，换色三帧约 25 秒，机检约 10 秒。

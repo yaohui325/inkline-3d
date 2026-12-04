@@ -12,18 +12,25 @@ description: "用代码做「墨线风 3D 动画」短片：黑底、白色墨�
 ## 〇、开工三步
 
 ```
-1. 装环境      <技能目录>/tools/setup.sh <片子工程目录>        建 .venv、装依赖、检查 Blender 和 ffmpeg
-2. 起工程      python <技能目录>/tools/new_film.py <片子工程目录>   复制 example/ 当起步件，生成 ./ink 小脚本
-3. 定品牌色    python <技能目录>/tools/check_color.py "#RRGGBB"     在范围内就写进工程的 brand.json
+1. 起工程      python <技能目录>/tools/new_film.py <片子工程目录>   复制 example/ 当起步件，生成 ./ink 小脚本
+2. 装环境      <技能目录>/tools/setup.sh <片子工程目录>             在工程里建 .venv、装依赖、检查 Blender 和 ffmpeg
+3. 定品牌色    python <技能目录>/tools/check_color.py "#RRGGBB"     只检查、不写文件；能用就自己写进工程的 brand.json
 ```
 
-之后所有命令都在片子工程目录下跑：
+`brand.json` 的写法：`{"accent": "#2F9BFF"}`，也可以写 0 到 1 的三个小数 `{"accent": [0.18, 0.61, 1.0]}`。
+
+之后所有命令都在片子工程目录下跑（`PY=.venv/bin/python`）：
 
 ```
 ./ink still <镜头> <帧> --half     出一帧看效果（半尺寸，几秒）→ work/stills/
 ./ink sheet <镜头> --n 8           抽 8 帧拼总览图 → work/sheets/
 ./ink shot <镜头>                  出整个镜头的全部帧 → work/frames/<镜头>/
+$PY storyboard/make.py             从分镜数据生成分镜表页和制作用分镜
+$PY assemble.py                    半尺寸全片，带声音 → work/film_half.mp4；加 --full 出 1080p → work/film_full.mp4
+$PY check.py                       机检半尺寸版并出拼图 → work/check/；查 1080p 版写 check.py full → work/check/full/
 ```
+
+后三条是起步件自带的脚本，每个文件的作用见工程里的 `README.md`。起步件本身就是一条能直接出片的样片：先原样跑通一遍，再改成自己的片。
 
 依赖：Blender（在 5.2 上验证过）、ffmpeg、Python 3.10 以上（numpy、opencv-python、pillow、scipy）。
 
@@ -49,7 +56,8 @@ description: "用代码做「墨线风 3D 动画」短片：黑底、白色墨�
 - 最稳的是对比度 4.5 到 8：橙、正红、紫、天蓝这一类。
 - 对比度高于 8.5 的颜色（琥珀、青这一类），压在品牌色上的字引擎会自动换成黑字。
 - 用户给的颜色不在范围里：`tools/check_color.py` 会说差在哪，并给出同色相里最近的可用色号。把原色和建议色一起摆给用户，由用户定，不要自己悄悄换。
-- 定色之后先出两三帧含发光、含小图标的画面给用户看，再往下做。
+- 定色之后先出两三帧含发光、含小图标的画面给用户看，再往下做。起步件里看这三帧：`E1A 45`（徽章）、`E1C 12`（盖章）、`E1C 34`（任务栏亮格）。
+- 发光的芯比品牌色更亮，色相也会带一点偏移（默认橙的发光是金黄，琥珀的发光偏柠檬黄）。这是引擎有意做的「烧热」效果，不是色差。
 
 ## 三、流程（◆ = 停下等用户确认，其余一口气做完）
 

@@ -153,7 +153,29 @@ with patch.dict(paths.os.environ, {}, clear=True), patch.object(paths.shutil,'wh
     assert r.returncode == 0 and 'still' in r.stdout, r.stderr
     r = subprocess.run([sys.executable, str(SKILL / 'tools/new_film.py'), str(new)], env=ENV,
                        capture_output=True, text=True, timeout=15)
-    assert r.returncode == 1 and '目录已存在' in r.stderr
+    assert r.returncode == 1 and '目录里已有文件，不会覆盖' in r.stderr
+    # 允许先 setup：空目录及仅有 .venv 的目录均可填入起步件，环境文件保持原样。
+    for label in ('empty', 'venv-only'):
+        dest = project / label; dest.mkdir()
+        keep = dest / '.venv/bin/python'
+        if label == 'venv-only':
+            keep.parent.mkdir(parents=True)
+            keep.write_bytes(b'preserve existing environment\n')
+            keep.chmod(0o751)
+            before = (keep.read_bytes(), keep.stat().st_mode, keep.stat().st_mtime_ns)
+        r = subprocess.run([sys.executable, str(SKILL / 'tools/new_film.py'), str(dest)], env=ENV,
+                           capture_output=True, text=True, timeout=15)
+        assert r.returncode == 0, r.stderr
+        assert all((dest / p).exists() for p in ['ink', 'shots/__init__.py', 'work', 'fonts', 'brand.json'])
+        if label == 'venv-only':
+            assert (keep.read_bytes(), keep.stat().st_mode, keep.stat().st_mtime_ns) == before
+            assert sorted(str(p.relative_to(dest / '.venv')) for p in (dest / '.venv').rglob('*')) == ['bin', 'bin/python']
+    occupied = project / 'occupied'; occupied.mkdir()
+    sentinel = occupied / 'keep.txt'; sentinel.write_bytes(b'do not overwrite\n')
+    r = subprocess.run([sys.executable, str(SKILL / 'tools/new_film.py'), str(occupied)], env=ENV,
+                       capture_output=True, text=True, timeout=15)
+    assert r.returncode == 1 and '目录里已有文件，不会覆盖' in r.stderr
+    assert list(occupied.iterdir()) == [sentinel] and sentinel.read_bytes() == b'do not overwrite\n'
     # 独立模拟技能安装位置，测 example 已存在时的复制分支。
     mock = project / 'mock-skill'; (mock / 'tools').mkdir(parents=True)
     shutil.copyfile(SKILL / 'tools/new_film.py', mock / 'tools/new_film.py')
@@ -164,7 +186,7 @@ with patch.dict(paths.os.environ, {}, clear=True), patch.object(paths.shutil,'wh
                        env=ENV, capture_output=True, text=True, timeout=15)
     assert r.returncode == 0 and (project / 'example-copy/shots/s01.py').read_text() == 'FRAMES=1\n'
     subprocess.run(['sh', '-n', str(SKILL / 'tools/setup.sh')], check=True)
-    print('PASS: Blender 查找/错误；新工程空骨架/example 复制/拒绝覆盖/空格目录/可执行 ink/环境覆盖；setup.sh 语法')
+    print('PASS: Blender 查找/错误；新工程空骨架/example 复制/空目录/仅 .venv 且原样保留/拒绝覆盖/空格目录/可执行 ink/环境覆盖；setup.sh 语法')
 
 
 def suggestions(project):

@@ -2,6 +2,7 @@
 """机检 + 两种拼图。在工程目录（本文件所在目录）跑，<python> 是装好依赖的工程 Python（见 README.md）：
     <python> check.py           查半尺寸的帧（work/frames_half/）和 work/film_half.mp4
     <python> check.py full      查 1080p 的帧（work/frames/）和 work/film_full.mp4
+    <python> check.py -h        只显示用法，不跑检查、不写文件（也可用 --help）
 查什么（每一项都只从 shots/plan.py、shots/__init__.py、storyboard/data.py 取数，换一条片不用改这个文件）：
   1. 镜头覆盖：ORDER 里的镜头文件写的 SEG / OFF / FRAMES 和 data.py 一致、同一段首尾相接铺满
   2. 帧数：每个镜头出了几帧（成片帧）、全片合计
@@ -13,11 +14,13 @@
   8. 颜色：只许黑、白、品牌色（brand.ACCENT 的色相）；品牌色在画面上分成几块（一个画面一处焦点）
   9. 上屏的字：片名、时间牌、道具上的字都在 data.py 的 TEXTS 里
  10. 声音和成片：score.wav 长度；mp4 用 ffprobe 量时长、帧数、尺寸，ffmpeg 量响度和真峰值
-产出（work/check/）：
+产出（半尺寸放 work/check/；1080p 放 work/check/full/，两种模式互不覆盖）：
     report.txt            上面这些的结果原文
+    seam.jpg              最后一帧和第一帧并排（帧完整时生成）
     sheet_<段>_<n>.jpg    自己看的：每段每 3 帧一格，标镜头名、镜头内帧、段内帧、秒
     blind_<n>.jpg         给没背景的人看的（盲测用）：全片每 7 帧一格，只标秒数
 """
+import argparse
 import colorsys
 import os
 import re
@@ -29,6 +32,17 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
+
+# 先处理参数；帮助和参数错误不需要引擎、依赖或已渲染的帧。
+parser = argparse.ArgumentParser(
+    description='检查工程的帧、声音和成片，并生成拼图与报告。',
+    epilog=('不带参数：查 work/frames_half/ 和 work/film_half.mp4；产物放 work/check/。\n'
+            'full：查 1080p 的 work/frames/ 和 work/film_full.mp4；产物放 work/check/full/。\n'
+            '产物：report.txt、sheet_<段>_<n>.jpg、blind_<n>.jpg，以及帧完整时的 seam.jpg。'),
+    formatter_class=argparse.RawDescriptionHelpFormatter)
+parser.add_argument('mode', nargs='?', choices=('full',), metavar='full',
+                    help='不带参数查半尺寸；full 查 1080p')
+args = parser.parse_args()
 
 
 def find_engine():
@@ -59,10 +73,12 @@ import brand                                       # noqa: E402  引擎：品牌
 import shots                                       # noqa: E402
 from shots import plan as P                        # noqa: E402
 
-MODE = 'full' if 'full' in sys.argv[1:] else 'half'
+MODE = args.mode or 'half'
 SUB = 'frames' if MODE == 'full' else 'frames_half'
 FPS = P.FPS
 OUT = HERE / 'work' / 'check'
+if MODE == 'full':
+    OUT = OUT / 'full'
 OUT.mkdir(parents=True, exist_ok=True)
 FREEZE = 0.12                                      # 相邻两帧平均灰度差低于它算「几乎不动」
 QUIET = 0.6                                        # 半秒平均变化量低于它标「偏静」
@@ -372,7 +388,7 @@ for k in range(0, len(items), 16):
     sheet(items[k:k + 16], 4, 640, 360, OUT / ('blind_%02d.jpg' % (k // 16 + 1)))
 
 say()
-say('拼图在 work/check/（sheet_* 自己看，blind_* 给盲测）')
+say('拼图在 %s/（sheet_* 自己看，blind_* 给盲测）' % OUT.relative_to(HERE))
 say('机检结论：%s' % ('全部通过' if ok else '有不通过的项（见上）'))
 (OUT / 'report.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
 raise SystemExit(0 if ok else 1)

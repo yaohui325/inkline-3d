@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""复制 example 为新工程；没有 example 时建立空骨架。不覆盖已有目录。"""
+"""复制 example 为新工程；没有 example 时建立空骨架。
+目标可不存在、为空目录或仅含 .venv；保留 .venv，不覆盖已有文件。
+"""
 import argparse
 import os
 from pathlib import Path
@@ -38,13 +40,14 @@ exec "$PY" "$SKILL/engine/run.py" "$@"
 
 def create(project):
     project = Path(project).expanduser().resolve()
-    if project.exists():
-        raise FileExistsError('目录已存在，请选一个新的工程目录（不会覆盖已有文件）。')
+    if project.exists() and (not project.is_dir() or any(p.name != '.venv' for p in project.iterdir())):
+        raise FileExistsError('目录里已有文件，不会覆盖；请使用空目录或只有 .venv 的目录。')
     example = SKILL / 'example'
     if example.is_dir():
-        shutil.copytree(example, project, ignore=shutil.ignore_patterns('.venv', '__pycache__', '*.pyc', 'work', '.git'))
+        shutil.copytree(example, project, dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns('.venv', '__pycache__', '*.pyc', 'work', '.git'))
     else:
-        project.mkdir(parents=True)
+        project.mkdir(parents=True, exist_ok=True)
     (project / 'shots').mkdir(exist_ok=True)
     init = project / 'shots' / '__init__.py'
     if not init.exists():
