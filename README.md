@@ -134,10 +134,6 @@ inkline-3d/
 - **默认主角「柿子」是作者自己的形象。** 做你自己的片，建议照 `engine/hero.py` 的写法换成你的角色。
 - 文档和代码注释都是中文。
 
-## 致谢
-
-「Blender 只出数据，再用代码上墨」这个做法，最早是照着抖音博主 @Vincent 的一条拆解视频学的。
-
 ## License
 
 MIT — see [LICENSE](./LICENSE).
